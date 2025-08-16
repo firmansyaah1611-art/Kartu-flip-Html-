@@ -1,0 +1,181 @@
+<!DOCTYPE html><html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Game Memory Card Cr:Ardian alif"disclaimer ini buatan ai"</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: sans-serif;
+      background: #0f1222;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    h1 {
+      margin: 10px 0;
+    }
+    #game {
+      display: grid;
+      grid-template-columns: repeat(4, 80px);
+      grid-gap: 12px;
+      margin-top: 20px;
+    }
+    .card {
+      width: 80px;
+      height: 100px;
+      perspective: 600px;
+      cursor: pointer;
+    }
+    .inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      text-align: center;
+      transform-style: preserve-3d;
+      transition: transform 0.6s;
+    }
+    .card.flipped .inner {
+      transform: rotateY(180deg);
+    }
+    .front, .back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 10px;
+      backface-visibility: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+    }
+    .front {
+      background: #1e2233;
+    }
+    .back {
+      background: #4ee1a6;
+      transform: rotateY(180deg);
+    }
+    #info {
+      margin-top: 15px;
+      font-size: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    button {
+      margin-top: 15px;
+      padding: 8px 14px;
+      border: none;
+      border-radius: 8px;
+      background: #4ee1a6;
+      color: #0f1222;
+      font-weight: bold;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <h1>Game Memory Card</h1>
+  <div id="game"></div>
+  <div id="info">
+    <div>Langkah: <span id="moves">0</span></div>
+    <div>Waktu: <span id="time">0</span> detik</div>
+    <div>Best Score: <span id="best">-</span></div>
+  </div>
+  <button onclick="startGame()">Mulai Ulang</button><script>
+const icons = ["🍎","🍊","🍋","🍇","🍉","🍓","🍒","🥝"];
+let cards = [];
+let flipped = [];
+let lock = false;
+let moves = 0;
+let time = 0;
+let timerInterval;
+
+function startGame(){
+  const game = document.getElementById('game');
+  game.innerHTML = '';
+  moves = 0;
+  time = 0;
+  document.getElementById('moves').textContent = moves;
+  document.getElementById('time').textContent = time;
+
+  clearInterval(timerInterval);
+  timerInterval = setInterval(()=>{
+    time++;
+    document.getElementById('time').textContent = time;
+  },1000);
+
+  cards = [...icons, ...icons]
+    .sort(()=>Math.random()-0.5)
+    .map(icon=>{
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `<div class="inner"><div class="front">❓</div><div class="back">${icon}</div></div>`;
+      card.addEventListener('click', ()=>flipCard(card, icon));
+      game.appendChild(card);
+      return {card, icon, matched:false};
+    });
+
+  updateBest();
+}
+
+function flipCard(card, icon){
+  if(lock || card.classList.contains('flipped')) return;
+  card.classList.add('flipped');
+  flipped.push({card, icon});
+  if(flipped.length===2){
+    moves++;
+    document.getElementById('moves').textContent = moves;
+    checkMatch();
+  }
+}
+
+function checkMatch(){
+  lock = true;
+  const [a,b] = flipped;
+  if(a.icon===b.icon){
+    a.card.style.pointerEvents = 'none';
+    b.card.style.pointerEvents = 'none';
+    flipped = [];
+    lock = false;
+    if(cards.every(c=>c.card.classList.contains('flipped'))){
+      clearInterval(timerInterval);
+      saveBest(moves, time);
+      setTimeout(()=>alert(`🎉 Selesai! Langkah: ${moves}, Waktu: ${time} detik`), 300);
+    }
+  } else {
+    setTimeout(()=>{
+      a.card.classList.remove('flipped');
+      b.card.classList.remove('flipped');
+      flipped = [];
+      lock = false;
+    },1000);
+  }
+}
+
+function saveBest(moves, time){
+  let best = JSON.parse(localStorage.getItem('bestMemory')) || null;
+  if(!best || (moves < best.moves || (moves === best.moves && time < best.time))){
+    best = {moves,time};
+    localStorage.setItem('bestMemory', JSON.stringify(best));
+  }
+  updateBest();
+}
+
+function updateBest(){
+  let best = JSON.parse(localStorage.getItem('bestMemory'));
+  if(best){
+    document.getElementById('best').textContent = `${best.moves} langkah, ${best.time} detik`;
+  } else {
+    document.getElementById('best').textContent = '-';
+  }
+}
+
+startGame();
+</script></body>
+</html>
+title=this disclaimer is AI generated 
